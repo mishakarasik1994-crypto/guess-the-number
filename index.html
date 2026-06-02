@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guess the Number</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+      font-family: 'Segoe UI', sans-serif;
+      color: #eee;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      padding: 40px;
+      width: 380px;
+      text-align: center;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    h1 { font-size: 1.8rem; margin-bottom: 6px; color: #e94560; }
+    .subtitle { font-size: 0.9rem; color: #aaa; margin-bottom: 28px; }
+
+    .range-badge {
+      display: inline-block;
+      background: rgba(233, 69, 96, 0.15);
+      border: 1px solid rgba(233, 69, 96, 0.4);
+      color: #e94560;
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 0.8rem;
+      margin-bottom: 24px;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.07);
+      color: #fff;
+      font-size: 1.1rem;
+      text-align: center;
+      outline: none;
+      transition: border 0.2s;
+    }
+
+    input[type="number"]:focus { border-color: #e94560; }
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    button {
+      margin-top: 16px;
+      width: 100%;
+      padding: 14px;
+      border-radius: 10px;
+      border: none;
+      background: #e94560;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    button:hover { background: #c73652; }
+    button:active { transform: scale(0.98); }
+
+    #message {
+      margin-top: 22px;
+      font-size: 1rem;
+      min-height: 28px;
+      font-weight: 500;
+      transition: color 0.3s;
+    }
+
+    #message.high { color: #ff6b6b; }
+    #message.low  { color: #48cae4; }
+    #message.win  { color: #57cc99; }
+
+    .attempts {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: #888;
+    }
+
+    #history {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    .guess-chip {
+      background: rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 3px 10px;
+      font-size: 0.78rem;
+      color: #ccc;
+    }
+
+    #reset { display: none; margin-top: 10px; background: rgba(255,255,255,0.08); }
+    #reset:hover { background: rgba(255,255,255,0.15); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Guess the Number</h1>
+    <p class="subtitle">Can you crack it?</p>
+    <div class="range-badge">1 — 100</div>
+
+    <input type="number" id="guessInput" placeholder="Enter your guess" min="1" max="100" />
+    <button id="guessBtn" onclick="makeGuess()">Guess</button>
+    <button id="reset" onclick="resetGame()">Play Again</button>
+
+    <div id="message"></div>
+    <div class="attempts" id="attempts"></div>
+    <div id="history"></div>
+  </div>
+
+  <script>
+    let secret, count, gameOver;
+
+    function startGame() {
+      secret   = Math.floor(Math.random() * 100) + 1;
+      count    = 0;
+      gameOver = false;
+      document.getElementById('message').textContent  = '';
+      document.getElementById('message').className    = '';
+      document.getElementById('attempts').textContent = '';
+      document.getElementById('history').innerHTML    = '';
+      document.getElementById('guessInput').value     = '';
+      document.getElementById('guessInput').disabled  = false;
+      document.getElementById('guessBtn').disabled    = false;
+      document.getElementById('reset').style.display  = 'none';
+      document.getElementById('guessInput').focus();
+    }
+
+    function makeGuess() {
+      if (gameOver) return;
+
+      const input = document.getElementById('guessInput');
+      const val   = parseInt(input.value, 10);
+      const msg   = document.getElementById('message');
+
+      if (isNaN(val) || val < 1 || val > 100) {
+        msg.textContent = 'Please enter a number between 1 and 100.';
+        msg.className   = '';
+        return;
+      }
+
+      count++;
+      addChip(val);
+      input.value = '';
+      input.focus();
+
+      if (val === secret) {
+        msg.textContent = `You got it in ${count} ${count === 1 ? 'try' : 'tries'}!`;
+        msg.className   = 'win';
+        endGame();
+      } else if (val > secret) {
+        msg.textContent = 'Too high! Try lower.';
+        msg.className   = 'high';
+      } else {
+        msg.textContent = 'Too low! Try higher.';
+        msg.className   = 'low';
+      }
+
+      document.getElementById('attempts').textContent =
+        `Attempts: ${count}`;
+    }
+
+    function addChip(val) {
+      const chip = document.createElement('span');
+      chip.className   = 'guess-chip';
+      chip.textContent = val;
+      document.getElementById('history').appendChild(chip);
+    }
+
+    function endGame() {
+      gameOver = true;
+      document.getElementById('guessInput').disabled = true;
+      document.getElementById('guessBtn').disabled   = true;
+      document.getElementById('reset').style.display = 'block';
+    }
+
+    function resetGame() { startGame(); }
+
+    document.getElementById('guessInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') makeGuess();
+    });
+
+    startGame();
+  </script>
+</body>
+</html>
